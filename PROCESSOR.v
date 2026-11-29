@@ -3,7 +3,7 @@
 */
 `include "MACROS.v" // Include macro definitions for constants and signals used in the processor module.
 
-module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA_OUT, RAM_ADDR);
+module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA_OUT, RAM_ADDR, RAM_WR_OUT);
 
     // Clock and Reset signals
     input wire CLK;                 // Clock signal for synchronizing operations.
@@ -14,9 +14,10 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
     output wire[`DATA_BUS_LEN-1:0] FLASH_ADDR_OUT; // Address to fetch the next instruction from FLASH memory.
 
     // RAM memory interface
-    input wire[`DATA_BUS_LEN-1:0] RAM_DATA_IN;  // Data input for the RAM module.
-    input wire[`DATA_BUS_LEN-1:0] RAM_DATA_OUT; // Data output from the RAM module.
-    input wire[`DATA_BUS_LEN-1:0] RAM_ADDR;     // Address bus for accessing RAM locations.
+    output wire[`DATA_BUS_LEN-1:0] RAM_DATA_IN;  // Data to write into the RAM module.
+    input  wire[`DATA_BUS_LEN-1:0] RAM_DATA_OUT; // Data read from the RAM module.
+    output wire[`DATA_BUS_LEN-1:0] RAM_ADDR;     // Address bus for accessing RAM locations.
+    output wire RAM_WR_OUT;                       // Write enable signal for RAM.
 
     // Internal connections and registers
     wire [`DATA_BUS_LEN-1:0] ACC;               // Accumulator for storing results from ALU operations.
@@ -30,8 +31,8 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
     wire REG1_WR;                               // Write enable signal for Register 1.
     wire REG2_WR;                               // Write enable signal for Register 2.
     wire RAM_WR;                                // Write enable signal for RAM.
-    wire [1:0] MUX_ALU_IN_LEFT;                 // Selector signal for ALU left input multiplexer.
-    wire [1:0] MUX_ALU_IN_RIGHT;                // Selector signal for ALU right input multiplexer.
+    wire [2:0] MUX_ALU_IN_LEFT;                 // Selector signal for ALU left input multiplexer.
+    wire [2:0] MUX_ALU_IN_RIGHT;                // Selector signal for ALU right input multiplexer.
     wire [15:0] DATA;                           // Data extracted from instructions.
 
     // Instruction decoder module
@@ -51,8 +52,8 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
     REGISTER REG2(.INPUT(ACC), .OUTPUT(REG2_OUT), .WR(REG2_WR), .CLK(CLK), .RST(RST)); // Register 2 for general-purpose use.
 
     // Multiplexers for ALU input selection
-    MUX MUX_REG1_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(ACC), .IN3({16'b0, DATA}), .SEL(MUX_ALU_IN_LEFT), .OUT(ALU_VAR1_IN)); // ALU left input multiplexer.
-    MUX MUX_REG2_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(ACC), .IN3({16'b0, DATA}), .SEL(MUX_ALU_IN_RIGHT), .OUT(ALU_VAR2_IN)); // ALU right input multiplexer.
+    MUX MUX_REG1_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(ACC), .IN3({16'b0, DATA}), .IN4(RAM_DATA_OUT), .SEL(MUX_ALU_IN_LEFT), .OUT(ALU_VAR1_IN)); // ALU left input multiplexer.
+    MUX MUX_REG2_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(ACC), .IN3({16'b0, DATA}), .IN4(RAM_DATA_OUT), .SEL(MUX_ALU_IN_RIGHT), .OUT(ALU_VAR2_IN)); // ALU right input multiplexer.
 
     // Equality check for conditional branching
     wire EQ = |ACC; // Checks if ACC equals zero for branch instructions.
@@ -75,6 +76,12 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
     end
 
     assign FLASH_ADDR_OUT = PC; // Connect PC to FLASH address output.
+
+    // RAM interface: use the immediate DATA field as the RAM address,
+    // write the accumulator value, and forward the decoded write enable.
+    assign RAM_ADDR    = DATA;
+    assign RAM_DATA_IN = ACC;
+    assign RAM_WR_OUT  = RAM_WR;
 
     // ALU module for performing arithmetic and logical operations
     ALU ALU_INSTANCE(.ALU_OPERATION(OPCODE), .VAR1(ALU_VAR1_IN), .VAR2(ALU_VAR2_IN), .ACCUMULATOR(ACC));

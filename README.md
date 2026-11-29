@@ -35,5 +35,9 @@ Ensure the following software is installed on your Windows or Linux system:
     * make
 * **Run the Simulation** Executes the compiled design to generate output.
     * make run
-* **Analyze Signals** Opens the waveform file (signals.vcd) in GTKWave for debugging and analysis.
+* **Analyze Signals** Opens the waveform file (signals.vcd) in GTKWave for adding operation debugging and analysis.
     * make signal
+* **Analyze RAM Test Signals** Opens the RAM testbench waveform (test_ram.vcd) in GTKWave.
+    * make signal_ram
+* **Run the RAM Test** Compiles and runs the RAM read/write testbench (test_ram.v).
+    * make test_ram

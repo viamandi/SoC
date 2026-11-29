@@ -28,45 +28,50 @@
 `define RAM_WR 1'b1                  // Enable signal for writing data to RAM.
 `define RAM_RD 1'b0                  // Enable signal for reading data from RAM.
 
-// ALU LEFT INPUT input selector
-`define MUX1_ALU_IN_SEL_REG1  2'b00  // Selects Register 1 as the left input for the ALU
-`define MUX1_ALU_IN_SEL_REG2  2'b01  // Selects Register 2 as the left input for the ALU.
-`define MUX1_ALU_IN_SEL_ALU   2'b10  // Feeds the ALU's accumulator output back as the left input for the ALU.
-`define MUX1_ALU_IN_SEL_FLASH 2'b11  // Selects data from FLASH memory as the left input for the ALU.
-
-// ALU RIGHT INPUT input selector
-`define MUX2_ALU_IN_SEL_REG1  2'b00 // Selects Register 1 as the right input for the ALU
-`define MUX2_ALU_IN_SEL_REG2  2'b01 // Selects Register 2 as the right input for the ALU.
-`define MUX2_ALU_IN_SEL_ALU   2'b10 // Feeds the ALU's accumulator output back as the right input for the ALU.
-`define MUX2_ALU_IN_SEL_FLASH 2'b11 // Selects data from FLASH memory as the right input for the ALU.
+// ALU LEFT/RIGHT INPUT selector (3-bit, shared encoding)
+`define MUX_ALU_IN_SEL_REG1  3'b000 // Selects Register 1 as the ALU input.
+`define MUX_ALU_IN_SEL_REG2  3'b001 // Selects Register 2 as the ALU input.
+`define MUX_ALU_IN_SEL_ACC   3'b010 // Feeds the accumulator output back as the ALU input.
+`define MUX_ALU_IN_SEL_IMM   3'b011 // Selects immediate data (zero-extended DATA field) as the ALU input.
+`define MUX_ALU_IN_SEL_RAM   3'b100 // Selects data read from RAM as the ALU input.
 
 
 /************************************************************************************************************************/
 // system instructions
 /************************************************************************************************************************/
 // Load data from FLASH memory into Register 1.
-`define SYS_LD_R1_FROM_FLASH {`PASS_VAR1, `REG1_WR, `REG2_RD, `RAM_RD, `MUX1_ALU_IN_SEL_FLASH, `MUX2_ALU_IN_SEL_FLASH, 6'b0}
+`define SYS_LD_R1_FROM_FLASH {`PASS_VAR1, `REG1_WR, `REG2_RD, `RAM_RD, `MUX_ALU_IN_SEL_IMM, `MUX_ALU_IN_SEL_IMM, 4'b0}
 // Load data from FLASH memory into Register 2.
-`define SYS_LD_R2_FROM_FLASH {`PASS_VAR2, `REG1_RD, `REG2_WR, `RAM_RD, `MUX1_ALU_IN_SEL_FLASH, `MUX2_ALU_IN_SEL_FLASH, 6'b0}
+`define SYS_LD_R2_FROM_FLASH {`PASS_VAR2, `REG1_RD, `REG2_WR, `RAM_RD, `MUX_ALU_IN_SEL_IMM, `MUX_ALU_IN_SEL_IMM, 4'b0}
+
+// Load data from RAM into Register 1 (address in DATA field).
+`define SYS_LD_R1_FROM_RAM {`PASS_VAR1, `REG1_WR, `REG2_RD, `RAM_RD, `MUX_ALU_IN_SEL_RAM, `MUX_ALU_IN_SEL_RAM, 4'b0}
+// Load data from RAM into Register 2 (address in DATA field).
+`define SYS_LD_R2_FROM_RAM {`PASS_VAR2, `REG1_RD, `REG2_WR, `RAM_RD, `MUX_ALU_IN_SEL_RAM, `MUX_ALU_IN_SEL_RAM, 4'b0}
+
+// Store ACC (from R1) into RAM at address in DATA field.
+`define SYS_ST_R1_TO_RAM {`PASS_VAR1, `REG1_RD, `REG2_RD, `RAM_WR, `MUX_ALU_IN_SEL_REG1, `MUX_ALU_IN_SEL_REG1, 4'b0}
+// Store ACC (from R2) into RAM at address in DATA field.
+`define SYS_ST_R2_TO_RAM {`PASS_VAR2, `REG1_RD, `REG2_RD, `RAM_WR, `MUX_ALU_IN_SEL_REG2, `MUX_ALU_IN_SEL_REG2, 4'b0}
 
 // Add a constant to Register 1.
-`define SYS_R1_ADD_CONST {`ADD, `REG1_WR, `REG2_RD, `RAM_RD, `MUX1_ALU_IN_SEL_REG1, `MUX2_ALU_IN_SEL_FLASH, 6'b0}
+`define SYS_R1_ADD_CONST {`ADD, `REG1_WR, `REG2_RD, `RAM_RD, `MUX_ALU_IN_SEL_REG1, `MUX_ALU_IN_SEL_IMM, 4'b0}
 // Add a constant to Register 2.
-`define SYS_R2_ADD_CONST {`ADD, `REG1_RD, `REG2_WR, `RAM_RD, `MUX1_ALU_IN_SEL_FLASH, `MUX2_ALU_IN_SEL_REG2, 6'b0}
+`define SYS_R2_ADD_CONST {`ADD, `REG1_RD, `REG2_WR, `RAM_RD, `MUX_ALU_IN_SEL_IMM, `MUX_ALU_IN_SEL_REG2, 4'b0}
 
 // Subtract a constant from Register 1.
-`define SYS_R1_SUB_CONST {`SUB, `REG1_WR, `REG2_RD, `RAM_RD, `MUX1_ALU_IN_SEL_REG1, `MUX2_ALU_IN_SEL_FLASH, 6'b0}
+`define SYS_R1_SUB_CONST {`SUB, `REG1_WR, `REG2_RD, `RAM_RD, `MUX_ALU_IN_SEL_REG1, `MUX_ALU_IN_SEL_IMM, 4'b0}
 // Subtract a constant from Register 2.
-`define SYS_R2_SUB_CONST {`SUB, `REG1_RD, `REG2_WR, `RAM_RD, `MUX1_ALU_IN_SEL_FLASH, `MUX2_ALU_IN_SEL_REG2, 6'b0}
+`define SYS_R2_SUB_CONST {`SUB, `REG1_RD, `REG2_WR, `RAM_RD, `MUX_ALU_IN_SEL_IMM, `MUX_ALU_IN_SEL_REG2, 4'b0}
 
 // load data (address you want to go for next instruction) into PC from flash instruction
-`define SYS_LD_PC_FROM_INSTR {`PASS_VAR2, `REG1_RD, `REG2_RD, `RAM_RD, `MUX1_ALU_IN_SEL_REG1, `MUX1_ALU_IN_SEL_REG2, 6'b0}
+`define SYS_LD_PC_FROM_INSTR {`PASS_VAR2, `REG1_RD, `REG2_RD, `RAM_RD, `MUX_ALU_IN_SEL_REG1, `MUX_ALU_IN_SEL_REG2, 4'b0}
 
 // compare R1 with constant, if yes then go to PC + 2, go to PC + 1 (no branch, but go regular to next instruction);
-`define SYS_R1_EQ_CONSTANT {`XOR, `REG1_RD, `REG2_RD, `RAM_RD, `MUX1_ALU_IN_SEL_REG1, `MUX2_ALU_IN_SEL_FLASH, 6'b0}
+`define SYS_R1_EQ_CONSTANT {`XOR, `REG1_RD, `REG2_RD, `RAM_RD, `MUX_ALU_IN_SEL_REG1, `MUX_ALU_IN_SEL_IMM, 4'b0}
 
 // No Operation, no data is changed in registers
-`define SYS_NOP {`NOP, `REG1_RD, `REG2_RD, `RAM_RD, `MUX1_ALU_IN_SEL_REG1, `MUX1_ALU_IN_SEL_REG2, 6'b0}
+`define SYS_NOP {`NOP, `REG1_RD, `REG2_RD, `RAM_RD, `MUX_ALU_IN_SEL_REG1, `MUX_ALU_IN_SEL_REG2, 4'b0}
 
 
 /* extend functionality by define other operation*/

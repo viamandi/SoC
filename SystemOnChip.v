@@ -29,11 +29,12 @@ module SystemOnChip(FLASH_IN, FLASH_ADDR, FLASH_WR, RST, CLK);
     // Multiplexer for FLASH Address Selection
     // Selects between PC (instruction fetching) and FLASH_ADDR (programming) based on the FLASH_WR signal.
     MUX mux_flash_in(
-        .IN0(PC), 
-        .IN1(FLASH_ADDR), 
-        .IN2(`DATA_BUS_LEN'hz), 
-        .IN3(`DATA_BUS_LEN'hz), 
-        .SEL({1'b0, FLASH_WR}), 
+        .IN0(PC),
+        .IN1(FLASH_ADDR),
+        .IN2(`DATA_BUS_LEN'hz),
+        .IN3(`DATA_BUS_LEN'hz),
+        .IN4(`DATA_BUS_LEN'hz),
+        .SEL({2'b00, FLASH_WR}),
         .OUT(FLASH_ADDR_IN)
     );
 
@@ -60,12 +61,13 @@ module SystemOnChip(FLASH_IN, FLASH_ADDR, FLASH_WR, RST, CLK);
     // Processor Instance
     // Orchestrates instruction execution and manages data flow.
     PROCESSOR processor(
-        .CLK(CLK), 
-        .RST(RST), 
+        .CLK(CLK),
+        .RST(RST),
         .FLASH_INSTR_IN(flash_out),    // Instruction input from FLASH memory.
         .FLASH_ADDR_OUT(PC),           // Program Counter output for fetching instructions.
-        .RAM_DATA_IN(RAM_DATA_IN),     // Data input from RAM.
-        .RAM_DATA_OUT(RAM_DATA_OUT),   // Data output to RAM.
-        .RAM_ADDR(RAM_ADDR)            // Address output for RAM access.
+        .RAM_DATA_IN(RAM_DATA_IN),     // Data output to RAM.
+        .RAM_DATA_OUT(RAM_DATA_OUT),   // Data input from RAM.
+        .RAM_ADDR(RAM_ADDR),           // Address output for RAM access.
+        .RAM_WR_OUT(WR)                // Write enable output for RAM.
     );
 endmodule
