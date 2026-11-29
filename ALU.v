@@ -25,19 +25,19 @@ module ALU (
  input      [              2:0] ALU_OPERATION, // Specifies the operation to be performed by the ALU (e.g., addition, subtraction, AND, OR, etc.).
  input      [`DATA_BUS_LEN-1:0] VAR1,          // The first input operand for the operation.
  input      [`DATA_BUS_LEN-1:0] VAR2,          // The second input operand for the operation.
- output reg [`DATA_BUS_LEN-1:0] ACCUMULATOR    // Stores the result of the operation performed by the ALU.
+ output reg [`DATA_BUS_LEN-1:0] ALU_OUT        // Combinational result of the operation.
 );
     always @(VAR1 or VAR2 or ALU_OPERATION) begin
         case (ALU_OPERATION)
-            3'b000: ACCUMULATOR <= VAR1 + VAR2;
-            3'b001: ACCUMULATOR <= VAR1 - VAR2;
-            3'b010: ACCUMULATOR <= VAR1 & VAR2;
-            3'b011: ACCUMULATOR <= VAR1 | VAR2;
-            3'b100: ACCUMULATOR <= VAR1 ^ VAR2;
-            3'b101: ACCUMULATOR <= VAR1;
-            3'b110: ACCUMULATOR <= VAR2;
-            3'b111: ACCUMULATOR <= ACCUMULATOR;
-            default: ACCUMULATOR <= ACCUMULATOR;
+            3'b000: ALU_OUT = VAR1 + VAR2;
+            3'b001: ALU_OUT = VAR1 - VAR2;
+            3'b010: ALU_OUT = VAR1 & VAR2;
+            3'b011: ALU_OUT = VAR1 | VAR2;
+            3'b100: ALU_OUT = VAR1 ^ VAR2;
+            3'b101: ALU_OUT = VAR1;
+            3'b110: ALU_OUT = VAR2;
+            3'b111: ALU_OUT = VAR1; // NOP: pass VAR1 through (ACC will hold its value via register feedback)
+            default: ALU_OUT = VAR1;
         endcase
     end
 endmodule

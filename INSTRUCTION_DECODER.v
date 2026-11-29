@@ -7,8 +7,7 @@
                  AND, OR, etc.
 * REG1_WR and REG2_WR: Control whether new data can be written into Register 1 or Register 2. These are
                        often set by specific instructions that modify register contents.
-* RAM_WR and RAM_RD: Enable writing or reading from the RAM. These signals ensure data transfer occurs
-                     only when the appropriate instruction is executed.
+* RAM_WR: Enables writing to the RAM. The MEMORY module reads asynchronously, so no separate read enable is needed.
 * MUX_ALU_IN_LEFT and MUX_ALU_IN_RIGHT: These determine the source of inputs for the ALU, such as data
                                         from a register, immediate values, or RAM.
 * DATA: This output extracts the lower 16 bits of the INSTRUCTION. It is often used in operations that
@@ -22,7 +21,6 @@ module INSTRUCTION_DECODER(
  output reg        REG1_WR,          // Write enable signal for Register 1.
  output reg        REG2_WR,          // Write enable signal for Register 2.
  output reg        RAM_WR,           // Write enable signal for RAM.
- output        RAM_RD,           // Read enable signal for RAM.
  output reg [ 2:0] MUX_ALU_IN_LEFT,  // Select signal for the left input of the ALU multiplexer.
  output reg [ 2:0] MUX_ALU_IN_RIGHT, // Select signal for the right input of the ALU multiplexer.
  output reg [15:0] DATA              // Contains data derived from the immediate value in the instruction.

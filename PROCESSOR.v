@@ -20,9 +20,9 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
     output wire RAM_WR_OUT;                       // Write enable signal for RAM.
 
     // Internal connections and registers
-    wire [`DATA_BUS_LEN-1:0] ACC;               // Accumulator for storing results from ALU operations.
-    wire [`DATA_BUS_LEN-1:0] REG1_IN, REG1_OUT; // Register 1: input and output data.
-    wire [`DATA_BUS_LEN-1:0] REG2_IN, REG2_OUT; // Register 2: input and output data.
+    wire [`DATA_BUS_LEN-1:0] ALU_OUT;           // Combinational ALU output; REG1/REG2 capture it on posedge.
+    wire [`DATA_BUS_LEN-1:0] REG1_OUT;          // Register 1 output data.
+    wire [`DATA_BUS_LEN-1:0] REG2_OUT;          // Register 2 output data.
     wire [`DATA_BUS_LEN-1:0] ALU_VAR1_IN;       // First operand for ALU operations.
     wire [`DATA_BUS_LEN-1:0] ALU_VAR2_IN;       // Second operand for ALU operations.
 
@@ -47,16 +47,18 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
         .DATA(DATA)                            // Extract immediate data from instruction.
     );
 
-    // Register Modules
-    REGISTER REG1(.INPUT(ACC), .OUTPUT(REG1_OUT), .WR(REG1_WR), .CLK(CLK), .RST(RST)); // Register 1 for general-purpose use.
-    REGISTER REG2(.INPUT(ACC), .OUTPUT(REG2_OUT), .WR(REG2_WR), .CLK(CLK), .RST(RST)); // Register 2 for general-purpose use.
+    // Register Modules: capture the combinational ALU output in the same cycle.
+    // REG1/REG2 act as accumulators: ALU_OUT loops back into them, and their
+    // outputs feed the MUXes, so the registers themselves break any loop.
+    REGISTER REG1(.INPUT(ALU_OUT), .OUTPUT(REG1_OUT), .WR(REG1_WR), .CLK(CLK), .RST(RST)); // Register 1 (accumulator).
+    REGISTER REG2(.INPUT(ALU_OUT), .OUTPUT(REG2_OUT), .WR(REG2_WR), .CLK(CLK), .RST(RST)); // Register 2 (accumulator).
 
     // Multiplexers for ALU input selection
-    MUX MUX_REG1_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(ACC), .IN3({16'b0, DATA}), .IN4(RAM_DATA_OUT), .SEL(MUX_ALU_IN_LEFT), .OUT(ALU_VAR1_IN)); // ALU left input multiplexer.
-    MUX MUX_REG2_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(ACC), .IN3({16'b0, DATA}), .IN4(RAM_DATA_OUT), .SEL(MUX_ALU_IN_RIGHT), .OUT(ALU_VAR2_IN)); // ALU right input multiplexer.
+    MUX MUX_REG1_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(REG1_OUT), .IN3({16'b0, DATA}), .IN4(RAM_DATA_OUT), .SEL(MUX_ALU_IN_LEFT), .OUT(ALU_VAR1_IN)); // ALU left input multiplexer.
+    MUX MUX_REG2_IN(.IN0(REG1_OUT), .IN1(REG2_OUT), .IN2(REG1_OUT), .IN3({16'b0, DATA}), .IN4(RAM_DATA_OUT), .SEL(MUX_ALU_IN_RIGHT), .OUT(ALU_VAR2_IN)); // ALU right input multiplexer.
 
-    // Equality check for conditional branching
-    wire EQ = |ACC; // Checks if ACC equals zero for branch instructions.
+    // ALU non-zero flag for conditional branching (1 when ALU result != 0)
+    wire ALU_NZ = |ALU_OUT;
 
     // Program Counter (PC) for instruction flow
     reg [`DATA_BUS_LEN-1:0] PC; // Holds the address of the current instruction.
@@ -66,7 +68,7 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
         if (RST == 1) begin
             PC <= 0; // Reset PC to 0 on system reset.
         end else begin
-            if ({FLASH_INSTR_IN[31:16]} == `SYS_R1_EQ_CONSTANT && EQ == 0) // Conditional branch if ACC is zero.
+            if ({FLASH_INSTR_IN[31:16]} == `SYS_R1_EQ_CONSTANT && ALU_NZ == 1'b0) // Conditional branch if ALU result is zero.
                 PC <= PC + 2;
             else if (FLASH_INSTR_IN[31:16] == `SYS_LD_PC_FROM_INSTR) // Load PC directly from instruction.
                 PC <= DATA;
@@ -78,12 +80,12 @@ module PROCESSOR(CLK, RST, FLASH_INSTR_IN, FLASH_ADDR_OUT, RAM_DATA_IN, RAM_DATA
     assign FLASH_ADDR_OUT = PC; // Connect PC to FLASH address output.
 
     // RAM interface: use the immediate DATA field as the RAM address,
-    // write the accumulator value, and forward the decoded write enable.
+    // write the current ALU output, and forward the decoded write enable.
     assign RAM_ADDR    = DATA;
-    assign RAM_DATA_IN = ACC;
+    assign RAM_DATA_IN = ALU_OUT;
     assign RAM_WR_OUT  = RAM_WR;
 
     // ALU module for performing arithmetic and logical operations
-    ALU ALU_INSTANCE(.ALU_OPERATION(OPCODE), .VAR1(ALU_VAR1_IN), .VAR2(ALU_VAR2_IN), .ACCUMULATOR(ACC));
+    ALU ALU_INSTANCE(.ALU_OPERATION(OPCODE), .VAR1(ALU_VAR1_IN), .VAR2(ALU_VAR2_IN), .ALU_OUT(ALU_OUT));
 
 endmodule
