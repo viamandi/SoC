@@ -6,6 +6,8 @@
 * Accesses and modifies data in RAM during runtime operations.
 * Synchronizes all components with a unified clock signal (CLK).
 */
+`include "MACROS.v"
+
 module SystemOnChip(FLASH_IN, FLASH_ADDR, FLASH_WR, RST, CLK);
 
     // SystemOnChip Module: Integrates processor, memory, and control logic for data and instruction flow.

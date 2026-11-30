@@ -20,7 +20,7 @@ module MEMORY(ADDR, OUT, IN, WR, CLK);
     reg [`DATA_BUS_LEN-1:0] memory [0:255];
 
     always @(posedge CLK) begin
-        if (WR == 1 && CLK == 1) begin
+        if (WR == 1) begin
             memory[ADDR] <= IN;
         end
     end
